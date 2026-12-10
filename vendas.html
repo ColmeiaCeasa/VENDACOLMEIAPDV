@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consulta de Vendas - ESKINÃO</title>
+  <meta name="theme-color" content="#075E54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/76VXSY7k/unnamed.png">
+  <link rel="apple-touch-icon" href="https://i.postimg.cc/76VXSY7k/unnamed.png">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5; color: #333;
+      padding-bottom: 95px;
+    }
+
+    .topbar {
+      background: #075E54; color: white;
+      padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    }
+    .topbar h1 { margin: 0; font-size: 17px; }
+    .btn-voltar {
+      background: rgba(255,255,255,0.18); color: white;
+      text-decoration: none; padding: 6px 10px; border-radius: 6px;
+      font-size: 12px; font-weight: bold;
+    }
+
+    .container { max-width: 850px; margin: auto; padding: 12px; }
+
+    .filtros-card {
+      background: white; padding: 12px; border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 12px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .filtro-full { grid-column: 1 / -1; }
+    .filtros-card label { font-size: 11px; font-weight: bold; color: #666; display: block; margin-bottom: 3px; }
+    .filtros-card input {
+      width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px;
+    }
+
+    .acoes-selecao {
+      display: flex; justify-content: space-between; align-items: center;
+      background: white; padding: 10px 12px; border-radius: 8px;
+      margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      font-size: 13px;
+    }
+    .check-all-label {
+      display: flex; align-items: center; gap: 8px; font-weight: bold; cursor: pointer; color: #075E54;
+    }
+    .check-all-label input { width: 18px; height: 18px; accent-color: #075E54; }
+
+    .btn-recarregar {
+      background: #eef6ff; color: #0b57d0; border: 1px solid #b6d4fe;
+      padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+
+    .venda-card {
+      background: white; border-radius: 8px; padding: 12px;
+      margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex; gap: 12px; align-items: flex-start;
+      border: 2px solid transparent; transition: 0.15s;
+    }
+    .venda-card.selecionada {
+      background: #f0fdf4; border-color: #25D366;
+    }
+    .venda-card input[type="checkbox"] {
+      width: 20px; height: 20px; margin-top: 3px; accent-color: #075E54; cursor: pointer; flex-shrink: 0;
+    }
+
+    .venda-info { flex: 1; }
+    .venda-topo {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .venda-cliente { font-size: 15px; font-weight: bold; color: #111; }
+    .venda-valor { font-size: 15px; font-weight: bold; color: #075E54; }
+    .venda-meta { font-size: 12px; color: #666; margin-top: 3px; }
+    .venda-itens-lista {
+      margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e0e0e0;
+      font-size: 12px; color: #444; line-height: 1.45;
+    }
+    .venda-obs {
+      margin-top: 4px; font-size: 12px; color: #795548; font-style: italic;
+    }
+
+    .venda-acoes {
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid #f0f0f0;
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .btn-acao-card {
+      border: none; border-radius: 6px; padding: 6px 10px;
+      font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+    .btn-cupom { background: #e8f5e9; color: #075E54; border: 1px solid #a5d6a7; }
+    .btn-editar { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
+    .btn-cancelar-venda { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+    .btn-acao-card:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .footer-relatorio {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; border-top: 1px solid #ddd;
+      padding: 10px 15px; z-index: 60;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+    }
+    .footer-inner {
+      max-width: 850px; margin: auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .resumo-selecao { font-size: 13px; }
+    .resumo-selecao strong { display: block; font-size: 17px; color: #075E54; }
+
+    .btn-pdf {
+      background: #075E54; color: white; border: none;
+      padding: 12px 16px; border-radius: 8px;
+      font-size: 14px; font-weight: bold; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-pdf:disabled { background: #aaa; cursor: not-allowed; }
+
+    /* Área exclusiva para impressão / PDF / Cupom Térmico */
+    #areaImpressao { display: none; }
+
+    .cupom-termico {
+      width: 72mm;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 2mm 1mm 18mm 1mm;
+      font-family: 'Courier New', Courier, 'Lucida Console', monospace;
+      font-size: 11.5px;
+      line-height: 1.28;
+      color: #000;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+    .cupom-centro { text-align: center; }
+    .cupom-logo-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0 auto 4px auto;
+    }
+    .cupom-logo {
+      display: block;
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      filter: grayscale(100%) contrast(160%);
+    }
+    .cupom-linha-tracejada {
+      border-top: 1px dashed #000;
+      margin: 5px 0;
+    }
+    .cupom-titulo-destaque {
+      font-weight: bold;
+      font-size: 13px;
+      margin: 4px 0 2px 0;
+    }
+    .cupom-subdata {
+      font-size: 10.5px;
+      margin-bottom: 4px;
+    }
+    .cupom-vendedor {
+      font-size: 11px;
+      margin: 3px 0;
+    }
+    .cupom-flex-linha {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .cupom-cliente-bloco {
+      margin: 3px 0;
+    }
+    .cupom-cliente-nome {
+      font-weight: bold;
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .cupom-tab-cab {
+      font-size: 10.5px;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+    .cupom-item {
+      margin-bottom: 5px;
+    }
+    .cupom-item-nome {
+      font-size: 11px;
+      word-break: break-word;
+    }
+    .cupom-item-valores {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr 1.1fr 1.2fr;
+      gap: 2px;
+      font-size: 11px;
+      margin-top: 1px;
+    }
+    .cupom-col-dir { text-align: right; }
+    .cupom-col-esq { text-align: left; }
+    .cupom-total-linha {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-weight: bold;
+      font-size: 13px;
+      margin: 4px 0;
+    }
+    .cupom-pagto-cab {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+    .cupom-pagto-linha {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    @media print {
+      @page {
+        margin: 10mm;
+      }
+
+      body {
+        background: white;
+        padding: 0;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .topbar, .container, .footer-relatorio { display: none !important; }
+      #areaImpressao {
+        display: block !important;
+        width: 100%;
+        padding: 0;
+        color: #000;
+      }
+
+      /* Modo Cupom Térmico ativo */
+      body.modo-cupom-termico {
+        margin: 0;
+        padding: 0;
+      }
+      body.modo-cupom-termico .cupom-termico {
+        width: 72mm;
+        margin: 0 auto;
+        padding: 1mm 1mm 20mm 1mm;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      /* Modo Relatório A4/Padrão ativo */
+      body:not(.modo-cupom-termico) .pdf-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 2px solid #075E54;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+        width: 100%;
+      }
+      body:not(.modo-cupom-termico) .pdf-header img { max-height: 55px; }
+      body:not(.modo-cupom-termico) .pdf-header-info {
+        text-align: right;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+      body:not(.modo-cupom-termico) .pdf-pedido-bloco {
+        width: 100%;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        padding: 10px;
+        margin-bottom: 12px;
+        page-break-inside: avoid;
+      }
+      body:not(.modo-cupom-termico) .pdf-pedido-cab {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-weight: bold;
+        font-size: 13px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      body:not(.modo-cupom-termico) .pdf-destaque-cliente {
+        font-size: 15px;
+        font-weight: 800;
+        color: #075E54;
+        background: #e8f5e9;
+        border: 1px solid #a5d6a7;
+        padding: 3px 8px;
+        border-radius: 4px;
+      }
+      body:not(.modo-cupom-termico) .pdf-destaque-data {
+        font-size: 14px;
+        font-weight: 800;
+        color: #111;
+        background: #fff8e1;
+        border: 1px solid #ffe082;
+        padding: 3px 8px;
+        border-radius: 4px;
+      }
+      body:not(.modo-cupom-termico) .pdf-tabela {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      body:not(.modo-cupom-termico) .pdf-tabela th,
+      body:not(.modo-cupom-termico) .pdf-tabela td {
+        border-bottom: 1px solid #eee;
+        padding: 4px 6px;
+        text-align: left;
+      }
+      body:not(.modo-cupom-termico) .pdf-tabela th { background: #f5f5f5; }
+      body:not(.modo-cupom-termico) .pdf-tabela td.num,
+      body:not(.modo-cupom-termico) .pdf-tabela th.num { text-align: right; }
+      body:not(.modo-cupom-termico) .pdf-total-geral {
+        width: 100%;
+        margin-top: 16px;
+        padding: 12px;
+        background: #f0fdf4;
+        border: 1px solid #075E54;
+        text-align: right;
+        font-size: 16px;
+        font-weight: bold;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📊 Vendas Registradas - ESKINÃO</h1>
+  <a href="index.html" class="btn-voltar">← Novo Pedido</a>
+</div>
+
+<div class="container">
+  <div class="filtros-card">
+    <div class="filtro-full">
+      <label>Buscar Cliente, Vendedor ou Produto</label>
+      <input type="text" id="filtroTexto" placeholder="Digite para filtrar..." oninput="aplicarFiltros()">
+    </div>
+    <div>
+      <label>Data Inicial</label>
+      <input type="date" id="filtroDataIni" onchange="aplicarFiltros()">
+    </div>
+    <div>
+      <label>Data Final</label>
+      <input type="date" id="filtroDataFim" onchange="aplicarFiltros()">
+    </div>
+  </div>
+
+  <div class="acoes-selecao">
+    <label class="check-all-label">
+      <input type="checkbox" id="checkSelecionarTodas" onchange="alternarSelecionarTodas(this.checked)">
+      Selecionar Todas
+    </label>
+    <button type="button" class="btn-recarregar" onclick="carregarVendas()">↻ Atualizar</button>
+  </div>
+
+  <div id="listaVendas">
+    <p style="text-align:center; color:#666;">Carregando vendas da planilha...</p>
+  </div>
+</div>
+
+<div class="footer-relatorio">
+  <div class="footer-inner">
+    <div class="resumo-selecao">
+      <span id="qtdSelecionadas">0 vendas selecionadas</span>
+      <strong id="totalSelecionadas">R$ 0,00</strong>
+    </div>
+    <button type="button" class="btn-pdf" id="btnGerarPdf" onclick="gerarRelatorioPDF()" disabled>
+      📄 Gerar Relatório PDF
+    </button>
+  </div>
+</div>
+
+<div id="areaImpressao"></div>
+<style id="estiloPaginaDinamico"></style>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCiYQjkDvyQGiJjrLcRNo1Xc9MR5w1ZoY9yQYyYEYXsRih-UvFaHSSHtuNPpn89BWy6g/exec";
+
+  // Dados do cabeçalho do cupom térmico
+  const DADOS_EMPRESA_CUPOM = {
+    logoUrl: "https://i.postimg.cc/76VXSY7k/unnamed.png",
+    marcaTopo: "ESKINÃO",
+    razaoSocial: "MARCO ANTONIO VIEIRA DOMINGUOS FRUTAS",
+    endereco: "AV. LUIZ MAGIONI, 4005",
+    cidadeUfCep: "RIBEIRAO PRETO / SP CEP: 14072-055",
+    telefone: "",
+    cnpj: "61832063000107",
+    email: "nf@colmeiarp.com.br",
+    rota: "< SEM ROTA INFORMADA >"
+  };
+
+  let logoBase64Cache = "";
+
+  const MESES_PT_MAIUSCULO = [
+    "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
+    "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"
+  ];
+
+  let todasVendas = [];
+  let vendasFiltradas = [];
+  let idsSelecionados = new Set();
+  let ocupadaOperacao = false;
+  let gerandoPdf = false;
+  let jaImprimiuNoAtalho = false;
+
+  // Pré-carrega o logo em Base64 para garantir que apareça instantaneamente no cupom térmico e PDF
+  async function preCarregarLogoBase64() {
+    if (!DADOS_EMPRESA_CUPOM.logoUrl) return;
+    try {
+      const resp = await fetch(DADOS_EMPRESA_CUPOM.logoUrl, { mode: "cors" });
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === "string") {
+          logoBase64Cache = reader.result;
+        }
+      };
+      reader.readAsDataURL(blob);
+    } catch (e) {
+      // Fallback via canvas caso o servidor bloqueie fetch direto
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.naturalWidth || 120;
+          canvas.height = img.naturalHeight || 120;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          logoBase64Cache = canvas.toDataURL("image/png");
+        };
+        img.src = DADOS_EMPRESA_CUPOM.logoUrl;
+      } catch (err) {}
+    }
+  }
+
+  function obterSrcLogo() {
+    return logoBase64Cache || DADOS_EMPRESA_CUPOM.logoUrl;
+  }
+
+  function formatarMoeda(valor) {
+    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function formatarNumeroCupom(valor, casas = 2) {
+    return Number(valor || 0).toLocaleString('pt-BR', {
+      minimumFractionDigits: casas,
+      maximumFractionDigits: casas
+    });
+  }
+
+  function escaparHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function converterParaDate(dataHoraStr) {
+    if (!dataHoraStr) return null;
+    const texto = String(dataHoraStr).trim();
+
+    const matchBR = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (matchBR) {
+      const dia = Number(matchBR[1]);
+      const mes = Number(matchBR[2]) - 1;
+      const ano = Number(matchBR[3]);
+      const hora = Number(matchBR[4] || 0);
+      const min = Number(matchBR[5] || 0);
+      const seg = Number(matchBR[6] || 0);
+      const d = new Date(ano, mes, dia, hora, min, seg);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    const d = new Date(texto);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function parseDataBRParaISO(dataHoraStr) {
+    const d = converterParaDate(dataHoraStr);
+    if (!d) return "";
+    const ano = d.getFullYear();
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  function formatarDataRelatorioSemHora(dataHoraStr) {
+    const d = converterParaDate(dataHoraStr);
+    if (!d) return String(dataHoraStr || "").split(" ")[0];
+    const dia = d.getDate();
+    const mesNome = MESES_PT_MAIUSCULO[d.getMonth()] || "";
+    const ano = d.getFullYear();
+    return `${dia} ${mesNome} DE ${ano}`;
+  }
+
+  function formatarDataHoraCupom(dataHoraStr) {
+    const d = converterParaDate(dataHoraStr);
+    if (!d) return String(dataHoraStr || "");
+    const dia = String(d.getDate()).padStart(2, '0');
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const ano = d.getFullYear();
+    const hora = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    const seg = String(d.getSeconds()).padStart(2, '0');
+    return `${dia}/${mes}/${ano} ${hora}:${min}:${seg}`;
+  }
+
+  function formatarDataCurtaBR(dataHoraStr) {
+    const d = converterParaDate(dataHoraStr);
+    if (!d) return String(dataHoraStr || "").split(" ")[0];
+    const dia = String(d.getDate()).padStart(2, '0');
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const ano = d.getFullYear();
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  function parseItens(itensJson) {
+    try {
+      const arr = JSON.parse(itensJson);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function extrairNumeroVenda(idPedido) {
+    const digits = String(idPedido || "").replace(/\D+/g, "");
+    return digits || String(idPedido || "");
+  }
+
+  function normalizarFormaPagamentoCupom(valorTexto) {
+    const limpo = String(valorTexto || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .trim();
+
+    if (!limpo) return "DINHEIRO";
+    if (limpo.includes("DEBITO")) return "CARTAO DEBITO";
+    if (limpo.includes("CREDITO")) return "CARTAO CREDITO";
+    if (limpo.includes("CARTAO")) return "CARTAO";
+    if (limpo.includes("PIX")) return "PIX";
+    if (limpo.includes("PRAZO")) return "PRAZO";
+    if (limpo.includes("CARTEIRA")) return "CARTEIRA";
+    if (limpo.includes("CHEQUE")) return "CHEQUE";
+    if (limpo.includes("DINHEIRO")) return "DINHEIRO";
+    return limpo;
+  }
+
+  function extrairDescontoEFormaPagto(obsTexto, totalPedido, formaDireta) {
+    const texto = String(obsTexto || "");
+    let desconto = 0;
+
+    const matchDesc = texto.match(/desconto\s*[:=]?\s*r?\$?\s*([\d.,]+)/i);
+    if (matchDesc) {
+      const limpo = matchDesc[1].replace(/\./g, "").replace(",", ".");
+      const val = parseFloat(limpo);
+      if (!isNaN(val) && val > 0) desconto = val;
+    }
+
+    let forma = "DINHEIRO";
+    if (formaDireta) {
+      forma = normalizarFormaPagamentoCupom(formaDireta);
+    } else {
+      const matchPagto = texto.match(/\[(?:Pagamento|Forma de Pagamento):\s*([^\]]+)\]/i);
+      if (matchPagto) {
+        forma = normalizarFormaPagamentoCupom(matchPagto[1]);
+      } else {
+        forma = normalizarFormaPagamentoCupom(texto);
+      }
+    }
+
+    const obsLimpa = texto.replace(/^\[(?:Pagamento|Forma de Pagamento):\s*[^\]]+\]\s*/i, "").trim();
+    const valorFinal = Math.max(0, Number(totalPedido || 0) - desconto);
+    return { desconto, forma, valorFinal, obsLimpa };
+  }
+
+  function montarHtmlCupomTermico(venda) {
+    const itens = parseItens(venda.itensJson);
+    const numeroVenda = extrairNumeroVenda(venda.idPedido);
+    const dataHora = formatarDataHoraCupom(venda.dataHora);
+    const dataCurta = formatarDataCurtaBR(venda.dataHora);
+    const totalBruto = Number(venda.totalPedido || 0);
+    const { desconto, forma, valorFinal, obsLimpa } = extrairDescontoEFormaPagto(
+      venda.observacoes,
+      totalBruto,
+      venda.formaPagamento
+    );
+    const srcLogo = obterSrcLogo();
+
+    let pesoKg = 0;
+    const itensHtml = itens.length > 0
+      ? itens.map(it => {
+          const qtdNum = Number(it.qtd || 0);
+          const unidStr = String(it.unid || "UN").toUpperCase();
+          if (unidStr === "KG") pesoKg += qtdNum;
+
+          const valUnitNum = Number(it.valorUnit || 0);
+          const subtotalNum = Number(it.subtotal || (qtdNum * valUnitNum));
+
+          return `
+            <div class="cupom-item">
+              <div class="cupom-item-nome">${escaparHtml(it.nome)}</div>
+              <div class="cupom-item-valores">
+                <span class="cupom-col-dir">${formatarNumeroCupom(qtdNum, 2)}</span>
+                <span class="cupom-col-esq" style="padding-left:4px;">${escaparHtml(unidStr)}</span>
+                <span class="cupom-col-dir">${formatarNumeroCupom(valUnitNum, 2)}</span>
+                <span class="cupom-col-dir">${formatarNumeroCupom(subtotalNum, 2)}</span>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="cupom-item"><div class="cupom-item-nome">${escaparHtml(venda.resumoTexto || "")}</div></div>`;
+
+    return `
+      <div class="cupom-termico">
+        <div class="cupom-centro">
+          ${srcLogo ? `<div class="cupom-logo-wrap"><img src="${escaparHtml(srcLogo)}" alt="${escaparHtml(DADOS_EMPRESA_CUPOM.marcaTopo)}" class="cupom-logo"></div>` : ""}
+          <div style="margin-top:2px;">${escaparHtml(DADOS_EMPRESA_CUPOM.razaoSocial)}</div>
+          <div>${escaparHtml(DADOS_EMPRESA_CUPOM.endereco)}</div>
+          <div>${escaparHtml(DADOS_EMPRESA_CUPOM.cidadeUfCep)}</div>
+          <div>TELEFONE: ${escaparHtml(DADOS_EMPRESA_CUPOM.telefone)}</div>
+          <div>CNPJ: ${escaparHtml(DADOS_EMPRESA_CUPOM.cnpj)}</div>
+          <div>E-MAIL: ${escaparHtml(DADOS_EMPRESA_CUPOM.email)}</div>
+        </div>
+
+        <div class="cupom-linha-tracejada"></div>
+        <div class="cupom-centro" style="font-size:11px;">${escaparHtml(DADOS_EMPRESA_CUPOM.rota)}</div>
+        <div class="cupom-linha-tracejada"></div>
+
+        <div class="cupom-centro">
+          <div class="cupom-titulo-destaque">VENDA N&deg; ${escaparHtml(numeroVenda)}</div>
+          <div class="cupom-subdata">${escaparHtml(dataHora)} - VIA CLIENTE</div>
+          <div class="cupom-vendedor">VENDEDOR: ${escaparHtml(venda.vendedor || "")}</div>
+        </div>
+
+        <div class="cupom-flex-linha" style="margin-top:4px;">
+          <span>PESO LIQUIDO</span>
+          <span>${formatarNumeroCupom(pesoKg, 2)}</span>
+        </div>
+
+        <div class="cupom-centro cupom-cliente-bloco">
+          <div>CODIGO DO CLIENTE:</div>
+          <div class="cupom-cliente-nome">${escaparHtml(venda.cliente || "")}</div>
+          <div>, 0</div>
+          <div>/</div>
+          <div>TELEFONE:</div>
+        </div>
+
+        <div class="cupom-linha-tracejada"></div>
+
+        <div class="cupom-item-valores cupom-tab-cab">
+          <span class="cupom-col-esq">PRODUTO</span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div class="cupom-item-valores cupom-tab-cab" style="margin-bottom:5px;">
+          <span class="cupom-col-dir">QTDD</span>
+          <span class="cupom-col-esq" style="padding-left:4px;">UND</span>
+          <span class="cupom-col-dir">V.UNT</span>
+          <span class="cupom-col-dir">V.TOTAL</span>
+        </div>
+
+        ${itensHtml}
+
+        <div class="cupom-linha-tracejada"></div>
+
+        <div class="cupom-total-linha">
+          <span>DESCONTO</span>
+          <span>${formatarNumeroCupom(desconto, 2)}</span>
+        </div>
+
+        <div class="cupom-linha-tracejada"></div>
+
+        <div class="cupom-total-linha">
+          <span>VALOR TOTAL</span>
+          <span>${formatarNumeroCupom(valorFinal, 2)}</span>
+        </div>
+
+        <div class="cupom-linha-tracejada"></div>
+
+        <div class="cupom-pagto-cab">
+          <span>VENCIMENTO</span>
+          <span>FORMA DE PAGAMENTO</span>
+          <span>VALOR</span>
+        </div>
+
+        <div class="cupom-linha-tracejada"></div>
+
+        <div class="cupom-pagto-linha">
+          <span>${escaparHtml(dataCurta)}</span>
+          <span>${escaparHtml(forma)}</span>
+          <span>${formatarNumeroCupom(valorFinal, 2)}</span>
+        </div>
+
+        ${obsLimpa ? `
+          <div class="cupom-linha-tracejada"></div>
+          <div style="font-size:10.5px;">OBS: ${escaparHtml(obsLimpa)}</div>
+        ` : ""}
+
+        <div class="cupom-linha-tracejada"></div>
+      </div>
+    `;
+  }
+
+  function aguardarImagensAreaImpressao(container, timeoutMs = 1500) {
+    const imgs = Array.from(container.querySelectorAll("img"));
+    if (imgs.length === 0) return Promise.resolve();
+
+    const promessas = imgs.map(img => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      return new Promise(resolve => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+      });
+    });
+
+    return Promise.race([
+      Promise.all(promessas),
+      new Promise(resolve => setTimeout(resolve, timeoutMs))
+    ]);
+  }
+
+  async function dispararImpressao(modoCupom, onFinalizar) {
+    if (gerandoPdf) return;
+    gerandoPdf = true;
+    document.body.classList.toggle("modo-cupom-termico", Boolean(modoCupom));
+
+    // Define regra @page específica para cupom (80mm) vs relatório A4 (margem 10mm)
+    const estiloPagina = document.getElementById("estiloPaginaDinamico");
+    if (estiloPagina) {
+      estiloPagina.textContent = modoCupom
+        ? "@media print { @page { size: 80mm auto; margin: 2mm; } }"
+        : "@media print { @page { size: A4 portrait; margin: 10mm; } }";
+    }
+
+    const areaImpressao = document.getElementById("areaImpressao");
+    await aguardarImagensAreaImpressao(areaImpressao, 1500);
+    void areaImpressao.offsetHeight;
+
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+
+    let liberado = false;
+    const liberar = () => {
+      if (liberado) return;
+      liberado = true;
+      gerandoPdf = false;
+      document.body.classList.remove("modo-cupom-termico");
+      if (estiloPagina) estiloPagina.textContent = "";
+      if (typeof onFinalizar === "function") onFinalizar();
+    };
+
+    const onAfterPrint = () => {
+      window.removeEventListener("afterprint", onAfterPrint);
+      liberar();
+    };
+    window.addEventListener("afterprint", onAfterPrint);
+
+    setTimeout(() => {
+      try {
+        window.focus();
+        window.print();
+        jaImprimiuNoAtalho = true;
+      } catch (err) {
+        if (estaEmAtalhoIOS()) {
+          window.open(window.location.href, "_blank");
+        }
+      } finally {
+        setTimeout(() => {
+          window.removeEventListener("afterprint", onAfterPrint);
+          liberar();
+        }, 700);
+      }
+    }, 200);
+  }
+
+  function imprimirCupomVenda(idPedido) {
+    if (gerandoPdf) return;
+    const venda = todasVendas.find(v => String(v.idPedido) === String(idPedido));
+    if (!venda) return alert("Venda não encontrada para imprimir cupom.");
+
+    const areaImpressao = document.getElementById("areaImpressao");
+    areaImpressao.innerHTML = montarHtmlCupomTermico(venda);
+    dispararImpressao(true);
+  }
+
+  async function enviarPost(payload) {
+    const resp = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return await resp.json();
+  }
+
+  async function carregarVendas() {
+    const lista = document.getElementById('listaVendas');
+    lista.innerHTML = '<p style="text-align:center; color:#666;">Carregando vendas...</p>';
+
+    try {
+      const resp = await fetch(SCRIPT_URL + "?get=vendas&t=" + Date.now());
+      const data = await resp.json();
+
+      if (data.erro) {
+        lista.innerHTML = `<p style="text-align:center; color:#c62828;">Erro: ${escaparHtml(data.mensagem)}</p>`;
+        return;
+      }
+
+      todasVendas = data.vendas || [];
+      const idsValidos = new Set(todasVendas.map(v => v.idPedido));
+      idsSelecionados = new Set([...idsSelecionados].filter(id => idsValidos.has(id)));
+      aplicarFiltros();
+    } catch (e) {
+      lista.innerHTML = '<p style="text-align:center; color:#c62828;">Erro ao carregar vendas da planilha.</p>';
+    }
+  }
+
+  function aplicarFiltros() {
+    const termo = document.getElementById('filtroTexto').value.toLowerCase().trim();
+    const dataIni = document.getElementById('filtroDataIni').value;
+    const dataFim = document.getElementById('filtroDataFim').value;
+
+    vendasFiltradas = todasVendas.filter(v => {
+      const textoBusca = `${v.idPedido} ${v.cliente} ${v.vendedor} ${v.resumoTexto} ${v.observacoes}`.toLowerCase();
+      if (termo && !textoBusca.includes(termo)) return false;
+
+      const dataVendaISO = parseDataBRParaISO(v.dataHora);
+      if (dataIni && dataVendaISO && dataVendaISO < dataIni) return false;
+      if (dataFim && dataVendaISO && dataVendaISO > dataFim) return false;
+
+      return true;
+    });
+
+    renderizarVendas();
+    atualizarResumoRodape();
+  }
+
+  function renderizarVendas() {
+    const lista = document.getElementById('listaVendas');
+    if (vendasFiltradas.length === 0) {
+      lista.innerHTML = '<p style="text-align:center; color:#666;">Nenhuma venda encontrada.</p>';
+      document.getElementById('checkSelecionarTodas').checked = false;
+      return;
+    }
+
+    lista.innerHTML = vendasFiltradas.map(v => {
+      const marcada = idsSelecionados.has(v.idPedido);
+      const itens = parseItens(v.itensJson);
+      const htmlItens = itens.length > 0
+        ? itens.map(it => `• <b>${escaparHtml(it.nome)}</b>: ${escaparHtml(it.qtd)} ${escaparHtml(it.unid)} x ${formatarMoeda(it.valorUnit)} = <b>${formatarMoeda(it.subtotal)}</b>`).join('<br>')
+        : escaparHtml(v.resumoTexto || '');
+
+      const idSeguro = escaparHtml(v.idPedido);
+      const dataCard = formatarDataRelatorioSemHora(v.dataHora);
+      const { forma, obsLimpa } = extrairDescontoEFormaPagto(v.observacoes, v.totalPedido, v.formaPagamento);
+
+      return `
+        <div class="venda-card ${marcada ? 'selecionada' : ''}" id="card-${idSeguro}">
+          <input type="checkbox" ${marcada ? 'checked' : ''} onchange="alternarVenda('${idSeguro}', this.checked)">
+          <div class="venda-info">
+            <div class="venda-topo">
+              <span class="venda-cliente">🏪 ${escaparHtml(v.cliente)}</span>
+              <span class="venda-valor">${formatarMoeda(v.totalPedido)}</span>
+            </div>
+            <div class="venda-meta">
+              📅 ${escaparHtml(dataCard)} &nbsp;|&nbsp; 👤 ${escaparHtml(v.vendedor)} &nbsp;|&nbsp; 💳 ${escaparHtml(forma)} &nbsp;|&nbsp; <small>${idSeguro}</small>
+            </div>
+            <div class="venda-itens-lista">${htmlItens}</div>
+            ${obsLimpa ? `<div class="venda-obs">📝 Obs: ${escaparHtml(obsLimpa)}</div>` : ''}
+            <div class="venda-acoes">
+              <button type="button" class="btn-acao-card btn-cupom" onclick="imprimirCupomVenda('${idSeguro}')" ${ocupadaOperacao ? 'disabled' : ''}>
+                🖨️ Cupom Térmico
+              </button>
+              <button type="button" class="btn-acao-card btn-editar" onclick="abrirEdicaoNaTelaPedido('${idSeguro}')" ${ocupadaOperacao ? 'disabled' : ''}>
+                ✏️ Editar
+              </button>
+              <button type="button" class="btn-acao-card btn-cancelar-venda" onclick="cancelarVenda('${idSeguro}')" ${ocupadaOperacao ? 'disabled' : ''}>
+                🗑️ Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const todasMarcadas = vendasFiltradas.length > 0 && vendasFiltradas.every(v => idsSelecionados.has(v.idPedido));
+    document.getElementById('checkSelecionarTodas').checked = todasMarcadas;
+  }
+
+  function abrirEdicaoNaTelaPedido(idPedido) {
+    window.location.href = `index.html?editar=${encodeURIComponent(idPedido)}`;
+  }
+
+  async function cancelarVenda(idPedido) {
+    if (ocupadaOperacao) return;
+    const venda = todasVendas.find(v => v.idPedido === idPedido);
+    const descricao = venda ? `${venda.cliente} (${formatarMoeda(venda.totalPedido)})` : idPedido;
+
+    const confirmou = confirm(`Tem certeza que deseja CANCELAR e EXCLUIR a venda de ${descricao}?\n\nEssa ação apagará a linha da planilha.`);
+    if (!confirmou) return;
+
+    ocupadaOperacao = true;
+    renderizarVendas();
+
+    try {
+      const res = await enviarPost({ acao: "excluirVenda", idPedido: idPedido });
+      if (!res || !res.sucesso) {
+        alert("Erro ao cancelar venda: " + (res && res.mensagem ? res.mensagem : "Falha na resposta do servidor."));
+      } else {
+        idsSelecionados.delete(idPedido);
+        await carregarVendas();
+      }
+    } catch (e) {
+      alert("Erro de comunicação ao cancelar venda.");
+    } finally {
+      ocupadaOperacao = false;
+      renderizarVendas();
+    }
+  }
+
+  function alternarVenda(idPedido, marcada) {
+    if (marcada) {
+      idsSelecionados.add(idPedido);
+    } else {
+      idsSelecionados.delete(idPedido);
+    }
+    const card = document.getElementById(`card-${idPedido}`);
+    if (card) card.classList.toggle('selecionada', marcada);
+
+    const todasMarcadas = vendasFiltradas.length > 0 && vendasFiltradas.every(v => idsSelecionados.has(v.idPedido));
+    document.getElementById('checkSelecionarTodas').checked = todasMarcadas;
+    atualizarResumoRodape();
+  }
+
+  function alternarSelecionarTodas(marcar) {
+    vendasFiltradas.forEach(v => {
+      if (marcar) idsSelecionados.add(v.idPedido);
+      else idsSelecionados.delete(v.idPedido);
+    });
+    renderizarVendas();
+    atualizarResumoRodape();
+  }
+
+  function atualizarResumoRodape() {
+    const selecionadas = todasVendas.filter(v => idsSelecionados.has(v.idPedido));
+    const soma = selecionadas.reduce((acc, v) => acc + (Number(v.totalPedido) || 0), 0);
+
+    document.getElementById('qtdSelecionadas').innerText =
+      selecionadas.length === 1 ? "1 venda selecionada" : `${selecionadas.length} vendas selecionadas`;
+    document.getElementById('totalSelecionadas').innerText = formatarMoeda(soma);
+    document.getElementById('btnGerarPdf').disabled = selecionadas.length === 0;
+  }
+
+  function estaEmAtalhoIOS() {
+    return Boolean(window.navigator && window.navigator.standalone === true);
+  }
+
+  function gerarRelatorioPDF() {
+    if (gerandoPdf) return;
+    const selecionadas = todasVendas.filter(v => idsSelecionados.has(v.idPedido));
+    if (selecionadas.length === 0) return alert("Selecione pelo menos uma venda!");
+
+    const btnPdf = document.getElementById('btnGerarPdf');
+    const textoOriginal = btnPdf.innerText;
+    btnPdf.disabled = true;
+    btnPdf.innerText = "⏳ Preparando...";
+
+    const areaImpressao = document.getElementById('areaImpressao');
+    areaImpressao.innerHTML = "";
+
+    const agora = formatarDataRelatorioSemHora(new Date().toISOString());
+    const srcLogo = obterSrcLogo();
+
+    let totalGeral = 0;
+
+    const blocosHtml = selecionadas.map(v => {
+      totalGeral += Number(v.totalPedido) || 0;
+      const itens = parseItens(v.itensJson);
+      const dataFormatada = formatarDataRelatorioSemHora(v.dataHora);
+      const { forma, obsLimpa } = extrairDescontoEFormaPagto(v.observacoes, v.totalPedido, v.formaPagamento);
+
+      const linhasTabela = itens.length > 0
+        ? itens.map(it => `
+            <tr>
+              <td>${escaparHtml(it.codigo || '-')}</td>
+              <td>${escaparHtml(it.nome)}</td>
+              <td class="num">${escaparHtml(it.qtd)} ${escaparHtml(it.unid)}</td>
+              <td class="num">${formatarMoeda(it.valorUnit)}</td>
+              <td class="num"><b>${formatarMoeda(it.subtotal)}</b></td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="5">${escaparHtml(v.resumoTexto)}</td></tr>`;
+
+      return `
+        <div class="pdf-pedido-bloco">
+          <div class="pdf-pedido-cab">
+            <span class="pdf-destaque-cliente">🏪 ${escaparHtml(v.cliente)}</span>
+            <span class="pdf-destaque-data">📅 ${escaparHtml(dataFormatada)}</span>
+            <span style="font-size:12px; color:#444;">👤 ${escaparHtml(v.vendedor)} | 💳 ${escaparHtml(forma)} | ${escaparHtml(v.idPedido)}</span>
+          </div>
+          <table class="pdf-tabela">
+            <thead>
+              <tr>
+                <th>Cód</th>
+                <th>Produto</th>
+                <th class="num">Qtd</th>
+                <th class="num">Valor Unit.</th>
+                <th class="num">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${linhasTabela}
+            </tbody>
+          </table>
+          ${obsLimpa ? `<div style="font-size:11px; margin-top:5px;"><b>Obs:</b> ${escaparHtml(obsLimpa)}</div>` : ''}
+          <div style="text-align:right; font-weight:bold; font-size:13px; margin-top:6px;">
+            Total do Pedido: ${formatarMoeda(v.totalPedido)}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    areaImpressao.innerHTML = `
+      <div class="pdf-header">
+        <div>
+          <img src="${escaparHtml(srcLogo)}" alt="ESKINÃO" onerror="this.style.display='none'">
+          <h2 style="margin:4px 0 0 0; color:#075E54; font-size:18px;">Relatório de Vendas - ESKINÃO</h2>
+        </div>
+        <div class="pdf-header-info">
+          <div><b>Emitido em:</b> ${escaparHtml(agora)}</div>
+          <div><b>Pedidos selecionados:</b> ${selecionadas.length}</div>
+        </div>
+      </div>
+      ${blocosHtml}
+      <div class="pdf-total-geral">
+        TOTAL GERAL DAS VENDAS SELECIONADAS: ${formatarMoeda(totalGeral)}
+      </div>
+    `;
+
+    dispararImpressao(false, () => {
+      btnPdf.innerText = textoOriginal;
+      atualizarResumoRodape();
+    });
+  }
+
+  window.addEventListener("pageshow", () => {
+    gerandoPdf = false;
+    document.body.classList.remove("modo-cupom-termico");
+    atualizarResumoRodape();
+  });
+
+  preCarregarLogoBase64();
+  carregarVendas();
+</script>
+
+</body>
+</html>
