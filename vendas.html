@@ -99,6 +99,7 @@
       font-size: 12px; font-weight: bold; cursor: pointer;
     }
     .btn-cupom { background: #e8f5e9; color: #075E54; border: 1px solid #a5d6a7; }
+    .btn-ponte-pc { background: #eef6ff; color: #0b57d0; border: 1px solid #b6d4fe; }
     .btn-editar { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
     .btn-cancelar-venda { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
     .btn-acao-card:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -422,6 +423,7 @@
   let ocupadaOperacao = false;
   let gerandoPdf = false;
   let jaImprimiuNoAtalho = false;
+  let idsEnviandoFilaPC = new Set();
 
   // Pré-carrega o logo em Base64 para garantir que apareça instantaneamente no cupom térmico e PDF
   async function preCarregarLogoBase64() {
@@ -438,7 +440,6 @@
       };
       reader.readAsDataURL(blob);
     } catch (e) {
-      // Fallback via canvas caso o servidor bloqueie fetch direto
       try {
         const img = new Image();
         img.crossOrigin = "anonymous";
@@ -811,6 +812,40 @@
     dispararImpressao(true);
   }
 
+  async function enviarParaFilaPC(idPedido) {
+    if (idsEnviandoFilaPC.has(idPedido)) return;
+    const venda = todasVendas.find(v => String(v.idPedido) === String(idPedido));
+    if (!venda) return alert("Venda não encontrada.");
+
+    idsEnviandoFilaPC.add(idPedido);
+    renderizarVendas();
+
+    try {
+      const params = new URLSearchParams({
+        acao: "enfileirarImpressao",
+        idPedido: venda.idPedido || "",
+        payloadJson: JSON.stringify(venda)
+      });
+
+      const resp = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: params
+      });
+      const res = await resp.json();
+
+      if (res && res.sucesso) {
+        alert("🖥️ Enviado para a fila de impressão do PC!");
+      } else {
+        alert("Erro ao enviar para a fila do PC: " + (res && res.mensagem ? res.mensagem : "Falha na resposta."));
+      }
+    } catch (e) {
+      alert("Erro de comunicação ao enviar para a fila do PC.");
+    } finally {
+      idsEnviandoFilaPC.delete(idPedido);
+      renderizarVendas();
+    }
+  }
+
   async function enviarPost(payload) {
     const resp = await fetch(SCRIPT_URL, {
       method: "POST",
@@ -880,6 +915,8 @@
       const idSeguro = escaparHtml(v.idPedido);
       const dataCard = formatarDataRelatorioSemHora(v.dataHora);
       const { forma, obsLimpa } = extrairDescontoEFormaPagto(v.observacoes, v.totalPedido, v.formaPagamento);
+      const enviandoPC = idsEnviandoFilaPC.has(v.idPedido);
+      const desabilitado = ocupadaOperacao || enviandoPC;
 
       return `
         <div class="venda-card ${marcada ? 'selecionada' : ''}" id="card-${idSeguro}">
@@ -895,13 +932,16 @@
             <div class="venda-itens-lista">${htmlItens}</div>
             ${obsLimpa ? `<div class="venda-obs">📝 Obs: ${escaparHtml(obsLimpa)}</div>` : ''}
             <div class="venda-acoes">
-              <button type="button" class="btn-acao-card btn-cupom" onclick="imprimirCupomVenda('${idSeguro}')" ${ocupadaOperacao ? 'disabled' : ''}>
+              <button type="button" class="btn-acao-card btn-cupom" onclick="imprimirCupomVenda('${idSeguro}')" ${desabilitado ? 'disabled' : ''}>
                 🖨️ Cupom Térmico
               </button>
-              <button type="button" class="btn-acao-card btn-editar" onclick="abrirEdicaoNaTelaPedido('${idSeguro}')" ${ocupadaOperacao ? 'disabled' : ''}>
+              <button type="button" class="btn-acao-card btn-ponte-pc" onclick="enviarParaFilaPC('${idSeguro}')" ${desabilitado ? 'disabled' : ''}>
+                ${enviandoPC ? '⏳ Enviando...' : '🖥️ Imprimir no PC'}
+              </button>
+              <button type="button" class="btn-acao-card btn-editar" onclick="abrirEdicaoNaTelaPedido('${idSeguro}')" ${desabilitado ? 'disabled' : ''}>
                 ✏️ Editar
               </button>
-              <button type="button" class="btn-acao-card btn-cancelar-venda" onclick="cancelarVenda('${idSeguro}')" ${ocupadaOperacao ? 'disabled' : ''}>
+              <button type="button" class="btn-acao-card btn-cancelar-venda" onclick="cancelarVenda('${idSeguro}')" ${desabilitado ? 'disabled' : ''}>
                 🗑️ Cancelar
               </button>
             </div>
